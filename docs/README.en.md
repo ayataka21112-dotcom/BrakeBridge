@@ -2,6 +2,8 @@
 
 If this app helped you, [☕ support development on Ko-fi](https://ko-fi.com/takasanlife)
 
+Source code and the latest downloads: [GitHub repository](https://github.com/ayataka21112-dotcom/BrakeBridge)
+
 A Windows tool that merges the signal from a USB side brake (handbrake) device into
 **any button/trigger of a wireless Xbox controller**, and exposes both as a single
 virtual Xbox 360 controller to the game.
@@ -41,11 +43,47 @@ controller," so the game only ever sees one connected controller.
 5. A wireless Xbox controller (official Microsoft, or any XInput-compatible
    2.4GHz/Bluetooth controller).
 
-## Building
+## Installation
 
-This repository contains source code only (Windows-only; build it yourself).
+### Option A: Download and run (recommended — most people should use this)
 
-### Option A: PowerShell script (recommended)
+You don't need to build anything yourself. Grab a prebuilt zip from either:
+
+- [GitHub Releases](https://github.com/ayataka21112-dotcom/BrakeBridge/releases/latest)
+  (a file like `BrakeBridge-vX.X.X-win-x64.zip`)
+- [OverTake.gg listing](https://www.overtake.gg/downloads/brakebridge-free-open-source-handbrake-to-controller-bridge-for-assetto-corsa-rally.86103/)
+
+**Steps:**
+
+1. To get it from GitHub, either:
+   - Go directly to the [Releases page](https://github.com/ayataka21112-dotcom/BrakeBridge/releases/latest) (easiest), or
+   - Open the [repository homepage](https://github.com/ayataka21112-dotcom/BrakeBridge) and click the
+     latest version (e.g. "BrakeBridge v1.0.0") under the **"Releases"** box on the right side of the page.
+2. On the release page, scroll down to the **"Assets"** section and click the file
+   named something like `BrakeBridge-vX.X.X-win-x64.zip` to download it.
+   (If using OverTake.gg instead, download the attached file from the listing page.)
+3. Right-click the downloaded zip → "Extract All" and unzip it anywhere (e.g. your
+   Desktop).
+4. **Install the ViGEmBus driver** (first time only — download
+   `ViGEmBusSetup_x64.msi` from [here](https://github.com/nefarius/ViGEmBus/releases)
+   and run it; requires administrator rights; a reboot afterward may be needed).
+5. Double-click **`BrakeBridge.exe`** inside the extracted folder to launch it.
+
+   - Windows SmartScreen may show a warning like "Windows protected your PC" the
+     first time. This is normal for small free/open-source tools without a paid
+     code-signing certificate. Click "More info", then "Run anyway". If you'd like
+     to verify the app first, the full [source code is on GitHub](https://github.com/ayataka21112-dotcom/BrakeBridge).
+
+That's it — installation is done. Continue to "Usage" below.
+
+### Option B: Build from source (developers / optional)
+
+For anyone who wants to modify the app or compile it themselves instead of trusting
+a prebuilt binary. Most people don't need this — Option A above is enough.
+
+This repository contains source code only (Windows-only).
+
+**B-1: PowerShell script (recommended)**
 
 1. Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) on your
    Windows PC.
@@ -58,7 +96,7 @@ This repository contains source code only (Windows-only; build it yourself).
 
 3. `publish\BrakeBridge.exe` will be produced (a standalone executable).
 
-### Option B: Visual Studio
+**B-2: Visual Studio**
 
 1. Open `BrakeBridge.sln` in Visual Studio 2022 (17.8+).
 2. Build with configuration `Release` / `x64`.
@@ -66,12 +104,14 @@ This repository contains source code only (Windows-only; build it yourself).
 
 ## Usage
 
-1. **Install the ViGEmBus driver** (first time only).
-2. Turn on your wireless Xbox controller and connect it to your PC.
-3. Connect your side brake via USB.
-4. Launch `BrakeBridge.exe`.
+Using the `BrakeBridge.exe` you set up in "Installation" above:
 
-5. Under "Handbrake Settings" (サイドブレーキ設定):
+1. Turn on your wireless Xbox controller and connect it to your PC.
+2. Connect your side brake via USB.
+3. Launch `BrakeBridge.exe` (if you haven't installed the ViGEmBus driver yet, do
+   that first — see step 3 under "Installation").
+
+4. Under "Handbrake Settings" (サイドブレーキ設定):
    - **Device**: select your side brake device (press "更新"/Refresh if it doesn't
      appear).
    - **Axis/Button**: choose `[軸]` (Axis) if the side brake is read as an analog
@@ -84,17 +124,17 @@ This repository contains source code only (Windows-only; build it yourself).
    - **Current value**: shows a live bar and ON/OFF indicator so you can verify the
      device responds correctly while operating the brake.
 
-6. Under "Controller Settings" (コントローラー設定):
+5. Under "Controller Settings" (コントローラー設定):
    - **Real wireless controller**: usually "コントローラー1" (Controller 1).
    - **Handbrake target**: which button/axis on the virtual controller the side brake
      signal should be merged into (default: left stick click / LS). Pick a button the
      game isn't already using.
 
-7. Click **"ブリッジを開始"** (Start Bridge).
+6. Click **"ブリッジを開始"** (Start Bridge).
    - If the ViGEmBus driver isn't found, an error message will appear — check the
      driver installation.
 
-8. Optional behavior settings:
+7. Optional behavior settings:
    - **Run at Windows startup**: automatically launches BrakeBridge on boot.
    - **Start minimized to tray**: starts minimized in the system tray.
    - **Auto-start bridge on launch**: starts the bridge automatically on launch.
@@ -227,6 +267,10 @@ game/hardware.
 
 BrakeBridge is free. If it helped you, consider supporting development with a coffee
 on [Ko-fi](https://ko-fi.com/takasanlife) — entirely optional, but appreciated.
+
+## Source code
+
+[github.com/ayataka21112-dotcom/BrakeBridge](https://github.com/ayataka21112-dotcom/BrakeBridge)
 
 ## License
 

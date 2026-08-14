@@ -2,6 +2,8 @@
 
 このアプリが役に立ったら、[☕ Ko-fiで開発を応援する](https://ko-fi.com/takasanlife)
 
+ソースコード・最新版のダウンロードは [GitHub リポジトリ](https://github.com/ayataka21112-dotcom/BrakeBridge) から。
+
 USB接続のサイドブレーキ（ハンドブレーキ）の信号を、**無線Xboxコントローラーの任意のボタン/トリガーに合成**して、
 1つの仮想Xbox360コントローラーとしてゲームに渡すWindows用ツールです。
 
@@ -37,11 +39,39 @@ Assetto Corsa Rally のように、複数の入力デバイスを同時に認識
    Windowsに認識されるものであれば基本的に対応します）
 5. 無線Xboxコントローラー（Xbox純正、またはXInput互換の2.4GHz/Bluetoothコントローラー）
 
-## ビルド方法
+## インストール方法
 
-このリポジトリはソースコードのみを含みます（Windows専用のため、開発環境で自分でビルドしてください）。
+### 方法A: ダウンロードしてすぐ使う（推奨・ほとんどの方はこちら）
 
-### 方法A: PowerShellスクリプトを使う（おすすめ）
+自分でビルドする必要はありません。以下のいずれかから、ビルド済みのZIPファイルをダウンロードして使えます。
+
+- [GitHub Releases](https://github.com/ayataka21112-dotcom/BrakeBridge/releases/latest)（`BrakeBridge-vX.X.X-win-x64.zip` のようなファイル）
+- [OverTake.gg掲載ページ](https://www.overtake.gg/downloads/brakebridge-free-open-source-handbrake-to-controller-bridge-for-assetto-corsa-rally.86103/)
+
+**手順：**
+
+1. GitHubからダウンロードする場合は、次のどちらかの方法で辿り着けます。
+   - 直接 [Releasesページ](https://github.com/ayataka21112-dotcom/BrakeBridge/releases/latest) を開く（一番簡単）
+   - または、[リポジトリのトップページ](https://github.com/ayataka21112-dotcom/BrakeBridge)を開き、
+     画面**右側**にある「Releases」欄の中の最新バージョン（例:「BrakeBridge v1.0.0」）をクリックする
+2. リリースページの下の方にある **「Assets」** という項目の中から、
+   `BrakeBridge-vX.X.X-win-x64.zip` のようなファイル名をクリックしてダウンロードする
+   （OverTake.ggを使う場合は、掲載ページの添付ファイルからダウンロードしてください）
+3. ダウンロードしたZIPを右クリック →「すべて展開」で、好きな場所（デスクトップなど）に展開（解凍）する
+4. **ViGEmBusドライバをインストール**（初回のみ。[こちら](https://github.com/nefarius/ViGEmBus/releases)から `ViGEmBusSetup_x64.msi` をダウンロードして実行。管理者権限が必要です。インストール後、必要であれば一度再起動してください）
+5. 展開したフォルダの中にある **`BrakeBridge.exe`** をダブルクリックして起動する
+
+   - この時点でWindows SmartScreenが「発行元不明のため実行がブロックされました」のような警告を表示することがあります。これはコード署名証明書（有料）を取得していない無料・個人開発のソフトによく出る一般的な警告です。「詳細情報」をクリックし、「実行」ボタンを押せば起動できます。不安な場合は、[GitHubのソースコード](https://github.com/ayataka21112-dotcom/BrakeBridge)を確認いただければ、中身が公開されていることが分かります。
+
+これでインストールは完了です。次の「使い方」に進んでください。
+
+### 方法B: ソースコードから自分でビルドする（開発者向け・任意）
+
+改造したい方や、ビルド済みファイルを信頼せず自分でコンパイルしたい方向けの方法です。通常は方法A で十分です。
+
+このリポジトリにはソースコードが含まれています（Windows専用）。
+
+**B-1: PowerShellスクリプトを使う（おすすめ）**
 
 1. Windows PCに [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) をインストール
 2. `scripts\build_and_publish.ps1` を右クリック →「PowerShellで実行」、
@@ -53,7 +83,7 @@ Assetto Corsa Rally のように、複数の入力デバイスを同時に認識
 
 3. `publish\BrakeBridge.exe` が生成されます（単体で動作する実行ファイルです）
 
-### 方法B: Visual Studio を使う
+**B-2: Visual Studio を使う**
 
 1. `BrakeBridge.sln` を Visual Studio 2022 (17.8以降) で開く
 2. 構成を `Release` / `x64` にしてビルド
@@ -61,12 +91,13 @@ Assetto Corsa Rally のように、複数の入力デバイスを同時に認識
 
 ## 使い方
 
-1. **ViGEmBusドライバをインストール**（初回のみ）
-2. 無線Xboxコントローラーの電源を入れ、PCに接続する
-3. サイドブレーキをUSB接続する
-4. `BrakeBridge.exe` を起動する
+「インストール方法」で用意した `BrakeBridge.exe` を使って設定していきます。
 
-5. 「サイドブレーキ設定」で:
+1. 無線Xboxコントローラーの電源を入れ、PCに接続する
+2. サイドブレーキをUSB接続する
+3. `BrakeBridge.exe` を起動する（まだViGEmBusドライバをインストールしていない場合は、先に「インストール方法」の手順3を行ってください）
+
+4. 「サイドブレーキ設定」で:
    - **デバイス**: 接続したサイドブレーキ機器を選択（一覧に出ない場合は「更新」ボタンを押す）
    - **使用する軸/ボタン**: サイドブレーキが軸（アナログの引き量）として認識される場合は `[軸]` を、
      単純なON/OFFのボタンとして認識される場合は `[ボタン]` を選ぶ
@@ -75,16 +106,16 @@ Assetto Corsa Rally のように、複数の入力デバイスを同時に認識
    - **入力を反転する**: サイドブレーキを引いた時に数値が減る機器の場合はチェックを入れる
    - **現在値**: 実際にサイドブレーキを操作しながら、バーとON/OFF表示で正しく反応するか確認できます
 
-6. 「コントローラー設定」で:
+5. 「コントローラー設定」で:
    - **実機の無線コントローラー**: 通常は「コントローラー1」を選択
    - **サイドブレーキの割り当て先**: サイドブレーキの信号を割り当てたい仮想コントローラーのボタンを選択
      （初期値は「左スティック押し込み(LS)」。ゲーム内でまだ使っていないボタンを選ぶのがおすすめです）
 
-7. **「ブリッジを開始」**ボタンを押す
+6. **「ブリッジを開始」**ボタンを押す
    - 初回、ViGEmBusドライバが見つからない場合はエラーメッセージが表示されるので、
      ドライバのインストールを確認してください
 
-8. 動作設定（お好みで）:
+7. 動作設定（お好みで）:
    - **Windows起動時に自動実行する**: PC起動時にBrakeBridgeを自動的に立ち上げる
    - **起動時にタスクトレイへ格納する**: 起動直後は最小化してタスクトレイに常駐させる
    - **アプリ起動時にブリッジを自動的に開始する**: 起動と同時にブリッジ処理を始める
@@ -199,6 +230,10 @@ Assetto Corsa Rallyの「使用するコントローラーを選ぶ」画面は�
 ## 開発を支援する
 
 BrakeBridgeは無料で公開しています。役に立ったら、[Ko-fi](https://ko-fi.com/takasanlife) でコーヒー一杯分のご支援をいただけると、開発の励みになります（必須ではありません）。
+
+## ソースコード
+
+[github.com/ayataka21112-dotcom/BrakeBridge](https://github.com/ayataka21112-dotcom/BrakeBridge)
 
 ## ライセンス
 

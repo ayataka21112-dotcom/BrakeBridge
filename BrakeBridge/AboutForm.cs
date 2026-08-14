@@ -15,7 +15,7 @@ namespace BrakeBridge
         private const string SupportUrl = "https://ko-fi.com/takasanlife";
 
         // GitHubでソースを公開したら、ここにURLを設定するとダイアログにリンクが表示される。
-        private const string SourceUrl = "";
+        private const string SourceUrl = "https://github.com/ayataka21112-dotcom/BrakeBridge";
 
         public AboutForm()
         {
