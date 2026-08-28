@@ -181,5 +181,86 @@ namespace BrakeBridge
             pressed = false;
             return false;
         }
+
+        /// <summary>
+        /// XInputに対応していない汎用/クローン品の無線コントローラーを、DirectInput経由で
+        /// 直接読み取るためのマッピング。
+        ///
+        /// 「Xbox 360 For Windows」互換のDirectInputレイアウト（X/Y=左スティック、
+        /// Z=左右トリガーを1軸に合成、RotationX/RotationY=右スティック、
+        /// ボタン1〜10=A,B,X,Y,LB,RB,Back,Start,LThumb,RThumb、POV=十字キー）という、
+        /// 非常に広く使われている業界標準的な並びを前提にしている。
+        /// これは実機によっては一致しない場合がある（その場合はボタンの並びがずれる）。
+        /// </summary>
+        public static void MapXbox360StyleState(
+            JoystickState state,
+            out short leftThumbX, out short leftThumbY,
+            out short rightThumbX, out short rightThumbY,
+            out byte leftTrigger, out byte rightTrigger,
+            out bool a, out bool b, out bool x, out bool y,
+            out bool leftShoulder, out bool rightShoulder,
+            out bool back, out bool start,
+            out bool leftThumbButton, out bool rightThumbButton,
+            out bool up, out bool down, out bool left, out bool right)
+        {
+            const int center = 32767;
+
+            static short ToSigned(int raw)
+            {
+                int centered = raw - 32768;
+                return (short)Math.Clamp(centered, short.MinValue, short.MaxValue);
+            }
+
+            // DirectInputのY軸(上下)は「下に倒す=値が大きくなる」のが一般的だが、
+            // Xbox360Axis(XInput規格)は「下に倒す=マイナス」を期待するため、Y軸だけ符号を反転する。
+            static short ToSignedInvertedY(int raw)
+            {
+                int centered = 32768 - raw;
+                return (short)Math.Clamp(centered, short.MinValue, short.MaxValue);
+            }
+
+            leftThumbX = ToSigned(state.X);
+            leftThumbY = ToSignedInvertedY(state.Y);
+            rightThumbX = ToSigned(state.RotationX);
+            rightThumbY = ToSignedInvertedY(state.RotationY);
+
+            int rawZ = state.Z;
+            if (rawZ > center)
+            {
+                rightTrigger = (byte)Math.Clamp((rawZ - center) * 255 / (65535 - center), 0, 255);
+                leftTrigger = 0;
+            }
+            else
+            {
+                leftTrigger = (byte)Math.Clamp((center - rawZ) * 255 / center, 0, 255);
+                rightTrigger = 0;
+            }
+
+            bool[] btn = state.Buttons ?? Array.Empty<bool>();
+            bool Btn(int index) => index < btn.Length && btn[index];
+
+            a = Btn(0);
+            b = Btn(1);
+            x = Btn(2);
+            y = Btn(3);
+            leftShoulder = Btn(4);
+            rightShoulder = Btn(5);
+            back = Btn(6);
+            start = Btn(7);
+            leftThumbButton = Btn(8);
+            rightThumbButton = Btn(9);
+
+            up = down = left = right = false;
+            var povs = state.PointOfViewControllers;
+            int pov = povs != null && povs.Length > 0 ? povs[0] : -1;
+            if (pov >= 0)
+            {
+                int deg = (pov / 100) % 360;
+                up = deg == 0 || deg == 45 || deg == 315;
+                right = deg == 90 || deg == 45 || deg == 135;
+                down = deg == 180 || deg == 135 || deg == 225;
+                left = deg == 270 || deg == 225 || deg == 315;
+            }
+        }
     }
 }

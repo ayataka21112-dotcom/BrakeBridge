@@ -44,6 +44,19 @@ namespace BrakeBridge
     }
 
     /// <summary>
+    /// 実機の無線コントローラーをどの方式で読み取るか。
+    /// XInput: 本物のXbox互換コントローラー向け（XInputスロット番号で指定）。
+    /// DirectInput: XInputに対応していない汎用/クローン品のワイヤレスコントローラー向け
+    /// （DirectInputデバイスとして直接読み取る）。
+    /// </summary>
+    public enum RealControllerMode
+    {
+        None,
+        XInput,
+        DirectInput,
+    }
+
+    /// <summary>
     /// アプリの全設定。%AppData%\BrakeBridge\config.json に保存される。
     /// </summary>
     public class AppConfig
@@ -66,6 +79,13 @@ namespace BrakeBridge
 
         // 実機の無線コントローラー (XInputスロット。-1 = 使用しない)
         public int XInputIndex { get; set; } = 0;
+
+        // 実機の無線コントローラーの読み取り方式。既定は互換性のためXInput。
+        public RealControllerMode ControllerMode { get; set; } = RealControllerMode.XInput;
+
+        // ControllerMode = DirectInput のときに使う、実機コントローラーのデバイス情報
+        public Guid? RealControllerDeviceGuid { get; set; }
+        public string? RealControllerDeviceName { get; set; }
 
         // 動作設定
         public bool RunAtStartup { get; set; } = false;

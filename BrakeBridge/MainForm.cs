@@ -27,6 +27,11 @@ namespace BrakeBridge
 
         private ComboBox _cboXInput = null!;
         private ComboBox _cboTarget = null!;
+        private Label _lblPadAxes = null!;
+        private Label _lblRealControllerStatus = null!;
+        private FlowLayoutPanel _padButtonsPanel = null!;
+        private readonly Dictionary<string, Label> _padButtonLabels = new();
+        private InputBridgeService.PadSnapshot? _lastPadSnapshot;
 
         private CheckBox _chkRunAtStartup = null!;
         private CheckBox _chkStartMinimized = null!;
@@ -63,6 +68,23 @@ namespace BrakeBridge
         private List<DeviceInstance> _devices = new();
         private List<JoystickObjectItem> _objects = new();
 
+        /// <summary>
+        /// 「実機の無線コントローラー」欄の1項目。XInputスロット指定、または
+        /// DirectInputデバイス直接指定のどちらかを表す。
+        /// </summary>
+        private sealed class ControllerSourceItem
+        {
+            public string Display = "";
+            public RealControllerMode Mode;
+            public int XInputSlot;
+            public Guid? DeviceGuid;
+            public string? DeviceName;
+
+            public override string ToString() => Display;
+        }
+
+        private List<ControllerSourceItem> _controllerSources = new();
+
         private const string StartupRegistryKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string StartupValueName = "BrakeBridge";
 
@@ -98,6 +120,7 @@ namespace BrakeBridge
             WireEvents();
             LoadConfigIntoUi();
             RefreshDeviceList();
+            RefreshControllerList();
             OpenMonitorDevice();
 
             ApplyPreferredWindowSize();
@@ -304,12 +327,7 @@ namespace BrakeBridge
 
             var row1 = NewRow();
             row1.Controls.Add(NewLabel("実機の無線コントローラー:", 170));
-            _cboXInput = new ComboBox { Width = 240, DropDownStyle = ComboBoxStyle.DropDownList };
-            _cboXInput.Items.Add("使用しない（サイドブレーキのみ出力）");
-            _cboXInput.Items.Add("コントローラー 1 (XInputスロット0)");
-            _cboXInput.Items.Add("コントローラー 2 (XInputスロット1)");
-            _cboXInput.Items.Add("コントローラー 3 (XInputスロット2)");
-            _cboXInput.Items.Add("コントローラー 4 (XInputスロット3)");
+            _cboXInput = new ComboBox { Width = 300, DropDownStyle = ComboBoxStyle.DropDownList, DropDownWidth = 340 };
             row1.Controls.Add(_cboXInput);
             layout.Controls.Add(row1);
 
@@ -330,8 +348,71 @@ namespace BrakeBridge
                 480, autoSize: true));
             layout.Controls.Add(row3);
 
+            var row4 = NewRow();
+            row4.Controls.Add(NewLabel("仮想コントローラー出力:", 170));
+            _lblPadAxes = new Label
+            {
+                Text = "(ブリッジ停止中)",
+                AutoSize = true,
+                Padding = new Padding(0, 4, 0, 0),
+                Font = new Font(FontFamily.GenericMonospace, 8.5f),
+            };
+            row4.Controls.Add(_lblPadAxes);
+            layout.Controls.Add(row4);
+
+            var row4b = NewRow();
+            row4b.Controls.Add(NewLabel("", 170));
+            _lblRealControllerStatus = new Label
+            {
+                Text = "",
+                AutoSize = true,
+                Padding = new Padding(0, 0, 0, 4),
+                ForeColor = Color.Gray,
+            };
+            row4b.Controls.Add(_lblRealControllerStatus);
+            layout.Controls.Add(row4b);
+
+            var row5 = NewRow();
+            row5.Controls.Add(NewLabel("", 170));
+            _padButtonsPanel = new FlowLayoutPanel
+            {
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = true,
+                AutoSize = true,
+                Width = 330,
+            };
+            foreach (var name in PadButtonDisplayOrder)
+            {
+                var lbl = new Label
+                {
+                    Text = name,
+                    AutoSize = true,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    Padding = new Padding(4, 2, 4, 2),
+                    Margin = new Padding(2),
+                    BorderStyle = BorderStyle.FixedSingle,
+                    ForeColor = Color.Gray,
+                };
+                _padButtonLabels[name] = lbl;
+                _padButtonsPanel.Controls.Add(lbl);
+            }
+            row5.Controls.Add(_padButtonsPanel);
+            layout.Controls.Add(row5);
+
+            var row6 = NewRow();
+            row6.Controls.Add(NewLabel(
+                "※ これはBrakeBridgeが実際に仮想コントローラーへ送信している値です。\n" +
+                "　 joy.cplやゲームを開かなくても、ここで動作を確認できます。",
+                480, autoSize: true));
+            layout.Controls.Add(row6);
+
             return group;
         }
+
+        private static readonly string[] PadButtonDisplayOrder =
+        {
+            "A", "B", "X", "Y", "LB", "RB", "Back", "Start", "LStick", "RStick", "↑", "↓", "←", "→"
+        };
 
         private GroupBox BuildGeneralGroup()
         {
@@ -487,11 +568,16 @@ namespace BrakeBridge
 
         private void WireEvents()
         {
-            _btnRefreshDevices.Click += (_, _) => RefreshDeviceList();
+            _btnRefreshDevices.Click += (_, _) =>
+            {
+                RefreshDeviceList();
+                RefreshControllerList();
+            };
             _cboDevice.SelectedIndexChanged += (_, _) =>
             {
                 RefreshObjectList();
                 OpenMonitorDevice();
+                RefreshControllerList();
             };
             _cboObject.SelectedIndexChanged += (_, _) =>
             {
@@ -667,16 +753,9 @@ namespace BrakeBridge
             SaveUiIntoConfig();
             _config.Save();
 
-            if (!_exitRequested && e.CloseReason == CloseReason.UserClosing)
-            {
-                // Xボタンではタスクトレイに格納するだけにする
-                e.Cancel = true;
-                WindowState = FormWindowState.Minimized;
-                Hide();
-                ShowInTaskbar = false;
-                return;
-            }
-
+            // 右上の×ボタンで閉じたときも、タスクトレイに格納せず必ずアプリを終了する。
+            // （タスクトレイへ格納したい場合は、最小化ボタン(_)や「起動時にタスクトレイへ格納する」
+            // 設定を使う。×ボタンは常に「終了」として扱う。）
             _service?.Stop();
             _service?.Dispose();
             CloseMonitorDevice();
@@ -730,6 +809,94 @@ namespace BrakeBridge
             RefreshObjectList();
         }
 
+        /// <summary>
+        /// 「実機の無線コントローラー」欄の選択肢を作り直す。
+        /// 固定のXInputスロット4つに加えて、現在接続されているDirectInputデバイス
+        /// （XInputに対応していない汎用/クローン品のコントローラー向け）も列挙して追加する。
+        /// サイドブレーキとして選択中のデバイスは、紛らわしいので候補から除外する。
+        /// </summary>
+        private void RefreshControllerList()
+        {
+            var previousSelection = _cboXInput.SelectedIndex >= 0 && _cboXInput.SelectedIndex < _controllerSources.Count
+                ? _controllerSources[_cboXInput.SelectedIndex]
+                : null;
+
+            _controllerSources = new List<ControllerSourceItem>
+            {
+                new() { Display = "使用しない（サイドブレーキのみ出力）", Mode = RealControllerMode.None },
+                new() { Display = "コントローラー 1 (XInputスロット0)", Mode = RealControllerMode.XInput, XInputSlot = 0 },
+                new() { Display = "コントローラー 2 (XInputスロット1)", Mode = RealControllerMode.XInput, XInputSlot = 1 },
+                new() { Display = "コントローラー 3 (XInputスロット2)", Mode = RealControllerMode.XInput, XInputSlot = 2 },
+                new() { Display = "コントローラー 4 (XInputスロット3)", Mode = RealControllerMode.XInput, XInputSlot = 3 },
+            };
+
+            var handbrakeGuid = _cboDevice.SelectedIndex >= 0 && _cboDevice.SelectedIndex < _devices.Count
+                ? _devices[_cboDevice.SelectedIndex].InstanceGuid
+                : (Guid?)null;
+
+            foreach (var d in _devices)
+            {
+                if (handbrakeGuid.HasValue && d.InstanceGuid == handbrakeGuid.Value)
+                {
+                    continue; // サイドブレーキとして使っているデバイスは除外
+                }
+
+                _controllerSources.Add(new ControllerSourceItem
+                {
+                    Display = d.InstanceName + " (DirectInput)",
+                    Mode = RealControllerMode.DirectInput,
+                    DeviceGuid = d.InstanceGuid,
+                    DeviceName = d.InstanceName,
+                });
+            }
+
+            _cboXInput.Items.Clear();
+            foreach (var item in _controllerSources)
+            {
+                _cboXInput.Items.Add(item);
+            }
+
+            // 設定に保存されている内容、なければ直前の選択を復元する。
+            int restoreIndex = FindControllerSourceIndex(
+                _config.ControllerMode, _config.XInputIndex, _config.RealControllerDeviceGuid);
+            if (restoreIndex < 0 && previousSelection != null)
+            {
+                restoreIndex = FindControllerSourceIndex(
+                    previousSelection.Mode, previousSelection.XInputSlot, previousSelection.DeviceGuid);
+            }
+
+            _cboXInput.SelectedIndex = restoreIndex >= 0 ? restoreIndex : 1;
+        }
+
+        private int FindControllerSourceIndex(RealControllerMode mode, int xInputSlot, Guid? deviceGuid)
+        {
+            for (int i = 0; i < _controllerSources.Count; i++)
+            {
+                var item = _controllerSources[i];
+                if (item.Mode != mode)
+                {
+                    continue;
+                }
+
+                if (mode == RealControllerMode.XInput && item.XInputSlot == xInputSlot)
+                {
+                    return i;
+                }
+
+                if (mode == RealControllerMode.DirectInput && deviceGuid.HasValue && item.DeviceGuid == deviceGuid.Value)
+                {
+                    return i;
+                }
+
+                if (mode == RealControllerMode.None)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
         private void RefreshObjectList()
         {
             _cboObject.Items.Clear();
@@ -781,8 +948,8 @@ namespace BrakeBridge
             _lblThresholdValue.Text = _trkThreshold.Value + "%";
             _chkInvert.Checked = _config.Invert;
 
-            int xindex = _config.XInputIndex + 1; // -1(使用しない) -> 0
-            _cboXInput.SelectedIndex = xindex >= 0 && xindex < _cboXInput.Items.Count ? xindex : 1;
+            // 「実機の無線コントローラー」欄は RefreshControllerList() 側で
+            // _config の内容から選択状態を復元する（DirectInputデバイスの列挙が必要なため）。
 
             var targetKeys = TargetDisplayNames.Keys.ToList();
             int targetIndex = targetKeys.IndexOf(_config.Target);
@@ -813,7 +980,14 @@ namespace BrakeBridge
             _config.ThresholdPercent = _trkThreshold.Value;
             _config.Invert = _chkInvert.Checked;
 
-            _config.XInputIndex = _cboXInput.SelectedIndex - 1; // 0番目=使用しない -> -1
+            if (_cboXInput.SelectedIndex >= 0 && _cboXInput.SelectedIndex < _controllerSources.Count)
+            {
+                var source = _controllerSources[_cboXInput.SelectedIndex];
+                _config.ControllerMode = source.Mode;
+                _config.XInputIndex = source.Mode == RealControllerMode.XInput ? source.XInputSlot : -1;
+                _config.RealControllerDeviceGuid = source.Mode == RealControllerMode.DirectInput ? source.DeviceGuid : null;
+                _config.RealControllerDeviceName = source.Mode == RealControllerMode.DirectInput ? source.DeviceName : null;
+            }
 
             var targetKeys = TargetDisplayNames.Keys.ToList();
             if (_cboTarget.SelectedIndex >= 0 && _cboTarget.SelectedIndex < targetKeys.Count)
@@ -869,6 +1043,7 @@ namespace BrakeBridge
                 _btnStartStop.Text = "ブリッジを開始";
                 _lblStatus.Text = "状態: 停止中";
                 _lblStatus.ForeColor = Color.Black;
+                _lastPadSnapshot = null;
             }
             else
             {
@@ -888,15 +1063,18 @@ namespace BrakeBridge
                 OpenMonitorDevice();
             }
 
+            _faultShownThisSession = false;
+
             _service?.Dispose();
             _service = new InputBridgeService(_config);
             _service.StatusChanged += OnServiceStatusChanged;
             _service.LiveValueChanged += OnLiveValueChanged;
             _service.FaultOccurred += OnServiceFault;
+            _service.PadStateChanged += OnPadStateChanged;
 
             try
             {
-                _service.Start(_monitorReader);
+                _service.Start(_monitorReader, Handle);
                 _btnStartStop.Text = "ブリッジを停止";
                 _lblStatus.Text = "状態: 実行中";
                 _lblStatus.ForeColor = Color.Green;
@@ -926,10 +1104,124 @@ namespace BrakeBridge
             _lastDigitalPressed = digitalPressed;
         }
 
+        private void OnPadStateChanged(InputBridgeService.PadSnapshot snapshot)
+        {
+            // バックグラウンドスレッドから呼ばれる。UIには触らず、値を保持するだけにして、
+            // 実際の反映は _uiTimer 側の UpdatePadDisplay() でまとめて行う。
+            _lastPadSnapshot = snapshot;
+        }
+
+        private void UpdatePadDisplay()
+        {
+            bool running = _service != null && _service.IsRunning;
+            var snap = _lastPadSnapshot;
+
+            if (!running || snap == null)
+            {
+                _lblPadAxes.Text = "(ブリッジ停止中)";
+                _lblRealControllerStatus.Text = "";
+                foreach (var lbl in _padButtonLabels.Values)
+                {
+                    lbl.ForeColor = Color.Gray;
+                    lbl.BackColor = Color.Transparent;
+                }
+                return;
+            }
+
+            var s = snap.Value;
+            _lblPadAxes.Text =
+                $"L:({s.LeftThumbX,6},{s.LeftThumbY,6})  R:({s.RightThumbX,6},{s.RightThumbY,6})  LT:{s.LeftTrigger,3}  RT:{s.RightTrigger,3}";
+
+            // 実機コントローラーの認識状況を、joy.cplのように「未接続なら反応しない」と
+            // はっきり分かるように表示する。
+            switch (s.ControllerMode)
+            {
+                case RealControllerMode.None:
+                    _lblRealControllerStatus.Text = "実機コントローラー: 使用しない設定（サイドブレーキのみ出力）";
+                    _lblRealControllerStatus.ForeColor = Color.Gray;
+                    break;
+                case RealControllerMode.XInput:
+                case RealControllerMode.DirectInput:
+                    if (s.RealControllerConnected)
+                    {
+                        _lblRealControllerStatus.Text = "実機コントローラー: 認識中（操作が反映されます）";
+                        _lblRealControllerStatus.ForeColor = Color.SeaGreen;
+                    }
+                    else
+                    {
+                        _lblRealControllerStatus.Text = "実機コントローラー: 未接続/未認識（サイドブレーキの分のみ出力）";
+                        _lblRealControllerStatus.ForeColor = Color.Firebrick;
+                    }
+                    break;
+            }
+
+            // 実機が未接続/未認識のときは、実機側の入力は常にゼロ（InputBridgeService側で保証済み）
+            // なので、ここでの表示はそのままでよい。割り当て先だけはサイドブレーキ分の反応が
+            // 正しく乗った状態で表示される。
+            void SetBtn(string key, bool pressed)
+            {
+                if (_padButtonLabels.TryGetValue(key, out var lbl))
+                {
+                    lbl.ForeColor = pressed ? Color.White : Color.Gray;
+                    lbl.BackColor = pressed ? Color.OrangeRed : Color.Transparent;
+                }
+            }
+
+            SetBtn("A", s.A);
+            SetBtn("B", s.B);
+            SetBtn("X", s.X);
+            SetBtn("Y", s.Y);
+            SetBtn("LB", s.LeftShoulder);
+            SetBtn("RB", s.RightShoulder);
+            SetBtn("Back", s.Back);
+            SetBtn("Start", s.Start);
+            SetBtn("LStick", s.LeftThumb);
+            SetBtn("RStick", s.RightThumb);
+            SetBtn("↑", s.Up);
+            SetBtn("↓", s.Down);
+            SetBtn("←", s.Left);
+            SetBtn("→", s.Right);
+        }
+
+        private bool _faultShownThisSession;
+
         private void OnServiceFault(Exception ex)
         {
-            // 個々のTickでの一時的なエラーはログのみ（頻発する場合はUIに出すことも検討）
+            // バックグラウンドスレッドから呼ばれるため、必ずUIスレッドへ切り替える。
+            if (InvokeRequired)
+            {
+                try { BeginInvoke(new Action<Exception>(OnServiceFault), ex); } catch { /* フォーム破棄中など */ }
+                return;
+            }
+
             System.Diagnostics.Debug.WriteLine("BrakeBridge fault: " + ex);
+
+            // 調査用: 発生した例外の詳細をファイルにも記録しておく
+            // (%AppData%\BrakeBridge\lastfault.log)。
+            try
+            {
+                var dir = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "BrakeBridge");
+                System.IO.Directory.CreateDirectory(dir);
+                var path = System.IO.Path.Combine(dir, "lastfault.log");
+                System.IO.File.AppendAllText(path,
+                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}]\n{ex}\n\n");
+            }
+            catch { /* ログ書き込みに失敗しても致命的ではない */ }
+
+            // 同じセッション中に何度も表示されると邪魔なので、最初の1回だけダイアログで知らせる。
+            if (!_faultShownThisSession)
+            {
+                _faultShownThisSession = true;
+                MessageBox.Show(
+                    this,
+                    "ブリッジ動作中にエラーが発生しました（このセッションで最初の1回のみ表示）。\n" +
+                    "詳細は %AppData%\\BrakeBridge\\lastfault.log にも記録されています。\n\n" +
+                    ex,
+                    "ブリッジエラー（調査用）",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+            }
         }
 
         private void UpdateLiveDisplay()
@@ -951,6 +1243,8 @@ namespace BrakeBridge
             _lblLiveDigital.Text = digitalPressed ? "ON" : "OFF";
             _lblLiveDigital.ForeColor = digitalPressed ? Color.OrangeRed : Color.Gray;
             _lblRawDebug.Text = _lastRawDebugText;
+
+            UpdatePadDisplay();
         }
     }
 }

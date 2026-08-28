@@ -142,9 +142,9 @@ Using the `BrakeBridge.exe` you set up in "Installation" above:
    Enabling all three lets BrakeBridge run continuously in the background whenever
    your PC is on.
 
-   Closing the window (×) does not exit the app — it minimizes to the tray. To fully
-   quit, right-click the tray icon and choose "終了" (Exit), or use the "アプリを終了"
-   (Exit App) button / Help menu.
+   To minimize to the tray, use the minimize button in the top-right corner, or the
+   "Start minimized to tray" setting above. Closing the window with the × button fully
+   exits the app.
 
 ## Assetto Corsa Rally setup
 
@@ -167,6 +167,21 @@ In the game's control settings:
 **Tip**: the XInput slot number Windows assigns can depend on connection order. If
 detection isn't working, try: ① turn on and connect the wireless controller first,
 then ② launch BrakeBridge afterward.
+
+**Important: if the game's "AUTOMATIC" device detection picks the real controller instead**
+
+Since Windows sees both the real wireless controller and BrakeBridge's virtual
+controller at the same time, a game's automatic device detection can sometimes end up
+selecting the real controller instead of the virtual one (in which case the side brake
+signal never reaches the game at all). If this happens:
+
+1. Turn off the real wireless controller (or unplug its USB cable). This leaves only
+   BrakeBridge's virtual controller visible to Windows.
+2. Redo the controller binding/setup in the game while only the virtual controller is
+   present.
+3. Once it's bound, turn the real controller back on. Most games remember the specific
+   device they were bound to, so they'll keep using the virtual controller even after
+   the real one reconnects.
 
 ## Lessons learned from a real setup (worth reading if you have a generic/DIY brake)
 
@@ -227,13 +242,17 @@ analog input reflected correctly afterward.
 | Side brake doesn't show up in the device list | Click "更新" (Refresh). If it still doesn't appear, check Windows' "Game Controllers" settings (`joy.cpl`) to confirm the device is recognized |
 | "Current value" never moves | You may have the wrong axis/button selected — try a different one |
 | Not sure which controller is the virtual one in-game | Operate the side brake while the game is waiting for a control binding; whichever device reacts is the virtual pad |
+| Game's automatic detection picks the real controller and the side brake has no effect | Temporarily turn off / disconnect the real controller, redo the binding in-game, then reconnect the real controller (see "Assetto Corsa Rally setup" above) |
 | Button stays stuck on / doesn't respond | Review the "Threshold" and "Invert input" settings; use the live "Current value" display to fine-tune |
+| Real controller's buttons/sticks don't show up in BrakeBridge's "Virtual controller output" panel at all | Your wireless controller may not actually support XInput. Under "Real wireless controller," try selecting the device by name from the list instead (entries ending in "(DirectInput)") rather than an XInput slot |
 
 ## Technical notes
 
 - The virtual controller is created using [ViGEmBus](https://github.com/nefarius/ViGEmBus) / [ViGEm.NET (Nefarius.ViGEm.Client)](https://github.com/nefarius/ViGEm.NET).
-- The side brake is read via `SharpDX.DirectInput`; the wireless controller via
-  `SharpDX.XInput`.
+- The side brake is read via `SharpDX.DirectInput`. The wireless controller is
+  normally read via `SharpDX.XInput`, but for generic/clone controllers that don't
+  actually support XInput, you can instead select the device directly by name under
+  "Real wireless controller" — this switches to reading it via `SharpDX.DirectInput`.
 - Since the raw axis range of a side brake varies by device, BrakeBridge automatically
   normalizes it to 0–100% using the minimum/maximum values observed while running
   (so it's a good idea to pull the brake fully once right after starting).
