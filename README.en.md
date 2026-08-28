@@ -104,14 +104,15 @@ This repository contains source code only (Windows-only).
 
 ## Usage
 
-Using the `BrakeBridge.exe` you set up in "Installation" above:
+Using the `BrakeBridge.exe` you set up in "Installation" above.
+**You don't need to turn on the wireless controller yet** — when to turn it on matters,
+see "Recommended startup order for everyday play" below.
 
-1. Turn on your wireless Xbox controller and connect it to your PC.
-2. Connect your side brake via USB.
-3. Launch `BrakeBridge.exe` (if you haven't installed the ViGEmBus driver yet, do
+1. Connect your side brake via USB.
+2. Launch `BrakeBridge.exe` (if you haven't installed the ViGEmBus driver yet, do
    that first — see step 3 under "Installation").
 
-4. Under "Handbrake Settings" (サイドブレーキ設定):
+3. Under "Handbrake Settings" (サイドブレーキ設定):
    - **Device**: select your side brake device (press "更新"/Refresh if it doesn't
      appear).
    - **Axis/Button**: choose `[軸]` (Axis) if the side brake is read as an analog
@@ -124,17 +125,21 @@ Using the `BrakeBridge.exe` you set up in "Installation" above:
    - **Current value**: shows a live bar and ON/OFF indicator so you can verify the
      device responds correctly while operating the brake.
 
-5. Under "Controller Settings" (コントローラー設定):
-   - **Real wireless controller**: usually "コントローラー1" (Controller 1).
+4. Under "Controller Settings" (コントローラー設定):
+   - **Real wireless controller**: usually "コントローラー1" (Controller 1). If your
+     wireless controller doesn't actually support XInput, select it by name from the
+     list instead (entries ending in "(DirectInput)"). **Only if you pick it this way**,
+     you'll need to briefly turn the controller on and connect it so it appears in the
+     list (you can turn it back off once selected).
    - **Handbrake target**: which button/axis on the virtual controller the side brake
      signal should be merged into (default: left stick click / LS). Pick a button the
      game isn't already using.
 
-6. Click **"ブリッジを開始"** (Start Bridge).
+5. Click **"ブリッジを開始"** (Start Bridge).
    - If the ViGEmBus driver isn't found, an error message will appear — check the
      driver installation.
 
-7. Optional behavior settings:
+6. Optional behavior settings:
    - **Run at Windows startup**: automatically launches BrakeBridge on boot.
    - **Start minimized to tray**: starts minimized in the system tray.
    - **Auto-start bridge on launch**: starts the bridge automatically on launch.
@@ -146,40 +151,59 @@ Using the `BrakeBridge.exe` you set up in "Installation" above:
    "Start minimized to tray" setting above. Closing the window with the × button fully
    exits the app.
 
+### Recommended startup order for everyday play
+
+Once you've done the one-time controller binding (see item 3 under "Lessons learned
+from a real setup" below), you don't need to turn on the wireless controller for normal
+play at all. This is all you need:
+
+1. **Start BrakeBridge and click "Start Bridge."**
+2. **Connect the side brake via USB** (it works continuously once plugged in).
+3. **Launch Assetto Corsa Rally and play.**
+
+Only turn on the wireless controller if you also want to use it as a regular gamepad.
+In that case, **always turn it on after launching the game.** If you turn it on before
+launching the game, the game's automatic ("AUTOMATIC") device detection can end up
+selecting the real controller instead of the virtual one, so the side brake signal
+never reaches the game.
+
 ## Assetto Corsa Rally setup
 
-While BrakeBridge is running, Windows sees **two** Xbox controllers at once: your real
-wireless controller, and the virtual Xbox 360 controller BrakeBridge creates.
+**When doing the initial binding, don't turn on your wireless controller until after
+the game is running.** The game's automatic ("AUTOMATIC") device detection just picks
+whatever devices are connected — if the real controller is already on, Windows will
+show both "the real wireless controller" and "BrakeBridge's virtual controller" at the
+same time, and the game can end up selecting the real one by mistake (in which case the
+side brake signal never reaches the game at all). Leaving the controller off means only
+the virtual controller is visible to Windows, so the game recognizes BrakeBridge's
+virtual pad automatically.
 
 In the game's control settings:
 
-1. Open Assetto Corsa Rally's control settings screen.
-2. Among the two "Xbox Controller" entries, select the one that reacts when you pull
-   the side brake (i.e. BrakeBridge's virtual pad).
-   - To tell them apart: operate the side brake while the game is in "waiting for
-     input" mode for a binding — whichever device reacts is the virtual pad.
+1. Open Assetto Corsa Rally's control settings screen (**keep the wireless controller
+   turned off at this point**).
+2. Turn on the wireless Xbox controller. Since only the virtual controller exists in
+   Windows at the moment you power it on, the game automatically recognizes
+   BrakeBridge's virtual pad as the device to use.
 3. Bind the action you want (e.g. Handbrake) to the button you configured in
    BrakeBridge (e.g. Left Stick Click).
 4. From then on, always use the **same virtual pad** for sticks and other buttons too
    (all real-controller input is also forwarded to the virtual pad, so normal play
    works fine using only the virtual pad).
 
-**Tip**: the XInput slot number Windows assigns can depend on connection order. If
-detection isn't working, try: ① turn on and connect the wireless controller first,
-then ② launch BrakeBridge afterward.
+**If you get the order wrong and the game's "AUTOMATIC" detection picks the real controller instead**
 
-**Important: if the game's "AUTOMATIC" device detection picks the real controller instead**
-
-Since Windows sees both the real wireless controller and BrakeBridge's virtual
-controller at the same time, a game's automatic device detection can sometimes end up
-selecting the real controller instead of the virtual one (in which case the side brake
-signal never reaches the game at all). If this happens:
+If you turn on the wireless controller before following the order above, the game can
+end up selecting the real controller by mistake. If that happens, fix it with these
+steps:
 
 1. Turn off the real wireless controller (or unplug its USB cable). This leaves only
    BrakeBridge's virtual controller visible to Windows.
-2. Redo the controller binding/setup in the game while only the virtual controller is
-   present.
-3. Once it's bound, turn the real controller back on. Most games remember the specific
+2. **Quit Assetto Corsa Rally and relaunch it** (just reopening the binding screen
+   without restarting the game can leave it stuck with the device it detected earlier —
+   always restart the game itself).
+3. With the real controller still off, redo the controller binding/setup in the game.
+4. Once it's bound, turn the real controller back on. Most games remember the specific
    device they were bound to, so they'll keep using the virtual controller even after
    the real one reconnects.
 
@@ -196,7 +220,7 @@ Some "generic" Xbox-compatible wireless controllers (non-first-party clones) hav
 assigning the side brake to "LT (Analog)" won't respond gradually — it behaves as an
 on/off switch at best.
 
-**Assigning to a stick direction (e.g. "Left Stick Down (Analog)") is recommended**,
+**Assigning to a stick direction (e.g. "Right Stick Right (Analog)") is recommended**,
 since sticks reliably support analog input even when the triggers on a given
 controller don't.
 
@@ -211,28 +235,29 @@ Try each candidate axis one at a time while operating the side brake, and watch 
 "Current value" display — pick whichever axis actually moves. If the raw value never
 changes, that's not the right one.
 
-### 3. In-game setup order: select & save the controller first, *then* click "Start Bridge"
+### 3. One-time controller recognition & binding steps
 
-Assetto Corsa Rally's "choose which controller to use" screen sometimes only reacts to
-a **discrete button press**, not to analog stick movement. If your side brake is
-already assigned to a stick direction at that point, the virtual controller may never
-get recognized/selected.
+These steps get the game to recognize and bind the virtual controller correctly.
+**You only need to do this once, during initial setup. Once it's bound, you don't need
+to turn on the wireless controller for regular play afterward** (see why below).
 
-**Recommended order:**
+**Steps:**
 
-1. Temporarily set BrakeBridge's "Handbrake target" to a plain button (e.g. "LB (Left
-   Shoulder)") and click "Start Bridge".
-2. On the game's "choose your controller" screen, press a button to select and save
-   the virtual controller (any button works — this step only teaches the game which
-   device to use; it has no effect on actual gameplay).
-3. Once the controller is selected, click "Stop Bridge", switch "Handbrake target"
-   back to the stick direction you actually want (e.g. "Left Stick Down"), and click
-   "Start Bridge" again.
-4. In the game's "Handbrake" binding, operate the side brake again so the game learns
-   that specific axis.
+1. Start BrakeBridge and click "Start Bridge".
+2. Launch Assetto Corsa Rally.
+3. Open the game's controller settings screen, *then* turn on the wireless Xbox
+   controller. (**Don't turn it on before launching the game** — turning it on after
+   the game has started lets the game correctly recognize BrakeBridge's virtual
+   controller.)
+4. While pressing physical buttons on the real controller, select the controller and
+   bind buttons in the game.
+5. Once bound, operate the side brake and confirm the bound button (e.g. Handbrake)
+   responds correctly.
 
-Following this order lets the virtual controller get recognized smoothly, with the
-analog input reflected correctly afterward.
+**Once this is set up, you don't need to turn on the wireless controller again.** The
+game works fine using only the side brake signal via the virtual controller — just
+starting BrakeBridge, clicking "Start Bridge," and connecting the side brake is enough
+(see "Recommended startup order for everyday play" above for details).
 
 ## Troubleshooting
 
@@ -241,8 +266,7 @@ analog input reflected correctly afterward.
 | "ViGEmBus driver not found" error | Run the [ViGEmBus installer](https://github.com/nefarius/ViGEmBus/releases) and reboot |
 | Side brake doesn't show up in the device list | Click "更新" (Refresh). If it still doesn't appear, check Windows' "Game Controllers" settings (`joy.cpl`) to confirm the device is recognized |
 | "Current value" never moves | You may have the wrong axis/button selected — try a different one |
-| Not sure which controller is the virtual one in-game | Operate the side brake while the game is waiting for a control binding; whichever device reacts is the virtual pad |
-| Game's automatic detection picks the real controller and the side brake has no effect | Temporarily turn off / disconnect the real controller, redo the binding in-game, then reconnect the real controller (see "Assetto Corsa Rally setup" above) |
+| Game's automatic detection picks the real controller and the side brake has no effect | Relaunch in this order: BrakeBridge → the game → turn on the controller (see "Recommended startup order for everyday play"). If it's already misdetected: ① turn off / disconnect the real controller → ② quit and relaunch the game → ③ redo the binding with the controller still off → ④ turn the real controller back on (see "Assetto Corsa Rally setup" above) |
 | Button stays stuck on / doesn't respond | Review the "Threshold" and "Invert input" settings; use the live "Current value" display to fine-tune |
 | Real controller's buttons/sticks don't show up in BrakeBridge's "Virtual controller output" panel at all | Your wireless controller may not actually support XInput. Under "Real wireless controller," try selecting the device by name from the list instead (entries ending in "(DirectInput)") rather than an XInput slot |
 
